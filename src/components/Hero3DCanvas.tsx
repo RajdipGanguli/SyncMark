@@ -12,6 +12,15 @@ export function Hero3DCanvas() {
     let animationFrameId: number;
     let width = window.innerWidth;
     let height = window.innerHeight;
+    let isLight = document.documentElement.getAttribute('data-theme') === 'light';
+
+    const observer = new MutationObserver(() => {
+      isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
 
     const resize = () => {
       if (!canvas) return;
@@ -64,7 +73,6 @@ export function Hero3DCanvas() {
 
       ctx.clearRect(0, 0, width, height);
 
-      // Subtle ambient pointer lighting in Indigo and Cyan tones
       const radGrad = ctx.createRadialGradient(
         mouse.x,
         mouse.y,
@@ -73,9 +81,15 @@ export function Hero3DCanvas() {
         mouse.y,
         isMobile ? width * 0.6 : width * 0.45
       );
-      radGrad.addColorStop(0, 'rgba(99, 102, 241, 0.22)');
-      radGrad.addColorStop(0.4, 'rgba(6, 182, 212, 0.09)');
-      radGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      if (isLight) {
+        radGrad.addColorStop(0, 'rgba(255, 107, 0, 0.14)');
+        radGrad.addColorStop(0.45, 'rgba(10, 10, 10, 0.03)');
+        radGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      } else {
+        radGrad.addColorStop(0, 'rgba(255, 61, 139, 0.22)');
+        radGrad.addColorStop(0.45, 'rgba(255, 255, 255, 0.06)');
+        radGrad.addColorStop(1, 'rgba(15, 27, 61, 0)');
+      }
       ctx.fillStyle = radGrad;
       ctx.fillRect(0, 0, width, height);
 
@@ -128,15 +142,15 @@ export function Hero3DCanvas() {
 
       ctx.lineWidth = 1;
 
-      // Crisp Cyan horizontal grid lines
+      // Horizontal grid lines
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols - 1; c++) {
           const p1 = gridPoints[r][c];
           const p2 = gridPoints[r][c + 1];
 
           if (p1.visible && p2.visible) {
-            const alpha = Math.max(0, (1 - r / rows) * 0.38 * Math.min(p1.scale, p2.scale));
-            ctx.strokeStyle = `rgba(56, 189, 248, ${alpha})`;
+            const alpha = Math.max(0, (1 - r / rows) * (isLight ? 0.16 : 0.24) * Math.min(p1.scale, p2.scale));
+            ctx.strokeStyle = isLight ? `rgba(10, 10, 10, ${alpha})` : `rgba(255, 255, 255, ${alpha})`;
             ctx.beginPath();
             ctx.moveTo(p1.px, p1.py);
             ctx.lineTo(p2.px, p2.py);
@@ -145,15 +159,15 @@ export function Hero3DCanvas() {
         }
       }
 
-      // Crisp Indigo vertical grid lines
+      // Vertical grid lines
       for (let c = 0; c < cols; c++) {
         for (let r = 0; r < rows - 1; r++) {
           const p1 = gridPoints[r][c];
           const p2 = gridPoints[r + 1][c];
 
           if (p1.visible && p2.visible) {
-            const alpha = Math.max(0, (1 - r / rows) * 0.38 * Math.min(p1.scale, p2.scale));
-            ctx.strokeStyle = `rgba(129, 140, 248, ${alpha})`;
+            const alpha = Math.max(0, (1 - r / rows) * (isLight ? 0.34 : 0.4) * Math.min(p1.scale, p2.scale));
+            ctx.strokeStyle = isLight ? `rgba(255, 107, 0, ${alpha})` : `rgba(255, 61, 139, ${alpha})`;
             ctx.beginPath();
             ctx.moveTo(p1.px, p1.py);
             ctx.lineTo(p2.px, p2.py);
@@ -168,6 +182,7 @@ export function Hero3DCanvas() {
     render();
 
     return () => {
+      observer.disconnect();
       window.removeEventListener('resize', resize);
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('touchmove', handleTouchMove);

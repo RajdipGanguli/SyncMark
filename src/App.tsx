@@ -19,8 +19,8 @@ import {
   Lightning,
   List,
   ListChecks,
-  MagicWand,
   MagnifyingGlass,
+  Moon,
   PencilSimple,
   Plus,
   Pulse,
@@ -29,12 +29,13 @@ import {
   ShieldCheck,
   Sparkle,
   Stack,
+  Sun,
   Trash,
   WifiHigh,
   WifiSlash,
   X
 } from '@phosphor-icons/react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, initDbMigration, type Note, type SyncQueueItem, SHOWCASE_SEEDS } from './db';
@@ -46,22 +47,49 @@ import { Hero3DCanvas } from './components/Hero3DCanvas';
 import { TaglineReveal } from './components/TaglineReveal';
 import { InteractiveHeroPreview } from './components/InteractiveHeroPreview';
 import { MobileNavDrawer } from './components/MobileNavDrawer';
+import { ScrollProgressBar } from './components/ScrollProgressBar';
+import { ScrollReveal } from './components/ScrollReveal';
 
 export type ViewRoute = 'home' | 'features' | 'benchmarks' | 'docs' | 'privacy' | 'terms' | '404';
 export type StudioTab = 'editor' | 'telemetry' | 'playground' | 'settings';
+export type ThemeMode = 'dark' | 'light';
 
-
-
-
-
-
+function getInitialTheme(): ThemeMode {
+  if (typeof window === 'undefined') return 'dark';
+  try {
+    return localStorage.getItem('syncmark-theme') === 'light' ? 'light' : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
 
 export default function App() {
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [mainMode, setMainMode] = useState<'landing' | 'app'>('landing');
   const [viewRoute, setViewRoute] = useState<ViewRoute>('home');
   const [studioTab, setStudioTab] = useState<StudioTab>('editor');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute('data-theme', theme);
+    root.classList.toggle('dark', theme === 'dark');
+    root.classList.toggle('light', theme === 'light');
+    try {
+      localStorage.setItem('syncmark-theme', theme);
+    } catch {
+      // Ignore storage write failures
+    }
+    const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+    if (metaThemeColor) {
+      metaThemeColor.setAttribute('content', theme === 'light' ? '#FFFFFF' : '#0F1B3D');
+    }
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   // Benchmarks & metrics state
   const [benchRunning, setBenchRunning] = useState(false);
@@ -293,8 +321,10 @@ export default function App() {
   // ==========================================
   if (mainMode === 'landing') {
     return (
-      <div className="min-h-screen w-full flex flex-col relative overflow-x-hidden bg-[var(--surface-base)] text-[var(--text-primary)] selection:bg-[var(--surface-secondary-subtle)] selection:text-[var(--core-primary-350)]">
-        {/* Skip to Content for Accessibility */}
+      <MotionConfig reducedMotion="user">
+        <div className="min-h-screen w-full flex flex-col relative overflow-x-hidden bg-[var(--surface-base)] text-[var(--text-primary)] selection:bg-[var(--selection-bg)] selection:text-[var(--selection-text)]">
+          <ScrollProgressBar />
+          {/* Skip to Content for Accessibility */}
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 z-[60] py-2 px-3 bg-[var(--surface-primary-subtle)] text-[var(--text-primary)] border border-[var(--border-primary)] rounded-lg"
@@ -332,7 +362,7 @@ export default function App() {
                 }}
                 className={`py-1.5 px-3 rounded-full transition cursor-pointer button-sm ${
                   viewRoute === 'home'
-                    ? 'bg-[var(--action-primary)] text-[var(--core-gray-00)] shadow-sm'
+                    ? 'bg-[var(--action-primary)] text-[var(--action-primary-text)] shadow-sm'
                     : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -342,7 +372,7 @@ export default function App() {
                 onClick={() => setViewRoute('features')}
                 className={`py-1.5 px-3 rounded-full transition cursor-pointer button-sm ${
                   viewRoute === 'features'
-                    ? 'bg-[var(--action-primary)] text-[var(--core-gray-00)] shadow-sm'
+                    ? 'bg-[var(--action-primary)] text-[var(--action-primary-text)] shadow-sm'
                     : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -352,7 +382,7 @@ export default function App() {
                 onClick={() => setViewRoute('benchmarks')}
                 className={`py-1.5 px-3 rounded-full transition cursor-pointer button-sm ${
                   viewRoute === 'benchmarks'
-                    ? 'bg-[var(--action-primary)] text-[var(--core-gray-00)] shadow-sm'
+                    ? 'bg-[var(--action-primary)] text-[var(--action-primary-text)] shadow-sm'
                     : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -362,7 +392,7 @@ export default function App() {
                 onClick={() => setViewRoute('docs')}
                 className={`py-1.5 px-3 rounded-full transition cursor-pointer button-sm ${
                   viewRoute === 'docs'
-                    ? 'bg-[var(--action-primary)] text-[var(--core-gray-00)] shadow-sm'
+                    ? 'bg-[var(--action-primary)] text-[var(--action-primary-text)] shadow-sm'
                     : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -373,19 +403,29 @@ export default function App() {
             {/* Primary Action and Mobile Toggle */}
             <div className="flex items-center gap-2">
               <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label="Toggle color theme"
+                title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                className="w-9 h-9 rounded-full bg-[var(--surface-primary-subtle)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] flex items-center justify-center transition cursor-pointer"
+              >
+                {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
+
+              <button
                 onClick={() => {
                   setMainMode('app');
                   setStudioTab('editor');
                 }}
-                className="py-2 px-3 rounded-full bg-[var(--action-primary)] text-[var(--core-gray-00)] button-sm font-semibold hover:bg-[var(--action-primary-hover)] active:bg-[var(--action-primary-click)] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[var(--border-action-primary)] transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer shadow-lg shadow-[var(--core-primary-500)]/20"
+                className="py-2 px-3 rounded-full bg-[var(--accent-primary)] text-[var(--action-primary-text)] button-sm font-semibold hover:bg-[var(--accent-hover)] active:bg-[var(--action-primary-click)] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] transition flex items-center gap-1.5 whitespace-nowrap cursor-pointer shadow-lg shadow-[var(--accent-primary)]/25"
               >
-                Open studio app <ArrowUpRight className="w-3.5 h-3.5 text-[var(--core-accent-200)]" />
+                Open studio app <ArrowUpRight className="w-3.5 h-3.5 text-[var(--action-primary-text)]" />
               </button>
 
               <button
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 aria-label="Toggle navigation menu"
-                className="md:hidden w-9 h-9 rounded-full bg-[var(--surface-primary-subtle)] border border-[var(--border-primary)] text-[var(--text-primary)] flex items-center justify-center active:scale-[0.98] transition cursor-pointer"
+                className="md:hidden w-9 h-9 rounded-full bg-[var(--surface-primary-subtle)] border border-[var(--border-subtle)] text-[var(--text-primary)] flex items-center justify-center active:scale-[0.98] transition cursor-pointer"
               >
                 <div
                   style={{
@@ -409,6 +449,8 @@ export default function App() {
             setMainMode('app');
             setStudioTab('editor');
           }}
+          theme={theme}
+          onToggleTheme={toggleTheme}
         />
 
         {/* Main Content Area */}
@@ -433,9 +475,9 @@ export default function App() {
                     <span>{measuredWriteMs !== null ? `${measuredWriteMs.toFixed(1)}ms measured write latency` : 'Zero latency local write'}</span>
                   </div>
 
-                  {/* Heading with left to right text gradient */}
-                  <h1 className="max-w-[680px] mx-auto heading-2 md:heading-1 font-semibold tracking-tight [text-wrap:balance] bg-gradient-to-r from-[#FFFFFF] to-[#9B9B9B] bg-clip-text text-transparent mb-6">
-                    Fast local first markdown workspace with offline sync and AI tools
+                  <h1 className="max-w-[680px] mx-auto heading-2 md:heading-1 font-semibold tracking-tight [text-wrap:balance] text-[var(--text-primary)] mb-6">
+                    Fast <span className="text-[var(--action-primary)]">local first</span> markdown workspace with{' '}
+                    <span className="text-[var(--action-primary)]">offline sync and AI tools</span>
                   </h1>
 
                   {/* Subheading */}
@@ -450,73 +492,83 @@ export default function App() {
                         setMainMode('app');
                         setStudioTab('editor');
                       }}
-                      className="py-2 px-3 rounded-xl bg-[var(--action-primary)] text-[var(--core-gray-00)] button-md font-semibold hover:bg-[var(--action-primary-hover)] active:bg-[var(--action-primary-click)] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[var(--border-action-primary)] transition flex items-center gap-2 whitespace-nowrap cursor-pointer shadow-xl shadow-[var(--core-primary-500)]/25"
+                      className="py-2 px-3 rounded-xl bg-[var(--action-primary)] text-[var(--action-primary-text)] button-md font-semibold hover:bg-[var(--action-primary-hover)] active:bg-[var(--action-primary-click)] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[var(--border-action-primary)] transition flex items-center gap-2 whitespace-nowrap cursor-pointer shadow-xl shadow-[var(--action-primary)]/25"
                     >
-                      Open studio app <ArrowUpRight className="w-4 h-4 text-[var(--core-accent-200)]" />
+                      Open studio app <ArrowUpRight className="w-4 h-4 text-[var(--action-primary-text)]" />
                     </button>
                   </div>
 
                   {/* Interactive Workspace Preview */}
-                  <InteractiveHeroPreview
-                    onLaunchApp={() => {
-                      setMainMode('app');
-                      setStudioTab('editor');
-                    }}
-                    measuredLatency={measuredWriteMs !== null ? `${measuredWriteMs.toFixed(1)}ms` : '—'}
-                  />
+                  <ScrollReveal delay={0.08}>
+                    <InteractiveHeroPreview
+                      onLaunchApp={() => {
+                        setMainMode('app');
+                        setStudioTab('editor');
+                      }}
+                      measuredLatency={measuredWriteMs !== null ? `${measuredWriteMs.toFixed(1)}ms` : '—'}
+                    />
+                  </ScrollReveal>
                 </section>
 
                 {/* 2. BENEFITS SECTION */}
                 <section className="max-w-6xl mx-auto px-4 md:px-8 py-16 w-full">
-                  <div className="text-center max-w-[680px] mx-auto mb-12">
+                  <ScrollReveal className="text-center max-w-[680px] mx-auto mb-12">
                     <h2 className="heading-4 md:heading-3 font-semibold text-[var(--text-primary)] [text-wrap:balance] mb-3">
                       Core technical benefits
                     </h2>
                     <p className="body-4 text-[var(--text-tertiary)] [text-wrap:pretty]">
                       Engineered with client state authority and resilient background coordination.
                     </p>
-                  </div>
+                  </ScrollReveal>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <div className="rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-3">
-                      <div className="w-10 h-10 rounded-xl bg-[var(--surface-primary-subtle)] border border-[var(--border-primary)] flex items-center justify-center text-[var(--surface-accent)]">
-                        <Lightning className="w-5 h-5" />
+                    <ScrollReveal delay={0} className="h-full">
+                      <div className="h-full rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-3">
+                        <div className="w-10 h-10 rounded-xl bg-[var(--surface-primary-subtle)] border border-[var(--border-primary)] flex items-center justify-center text-[var(--surface-accent)]">
+                          <Lightning className="w-5 h-5" />
+                        </div>
+                        <h3 className="title-2 text-[var(--text-primary)]">Instant disk transactions</h3>
+                        <p className="body-5 text-[var(--text-tertiary)]">
+                          Writes commit directly to browser IndexedDB without waiting for round trip network confirmations.
+                        </p>
                       </div>
-                      <h3 className="title-2 text-[var(--text-primary)]">Instant disk transactions</h3>
-                      <p className="body-5 text-[var(--text-tertiary)]">
-                        Writes commit directly to browser IndexedDB without waiting for round trip network confirmations.
-                      </p>
-                    </div>
+                    </ScrollReveal>
 
-                    <div className="rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-3">
-                      <div className="w-10 h-10 rounded-xl bg-[var(--surface-primary-subtle)] border border-[var(--border-primary)] flex items-center justify-center text-[var(--text-info)]">
-                        <HardDrive className="w-5 h-5" />
+                    <ScrollReveal delay={0.06} className="h-full">
+                      <div className="h-full rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-3">
+                        <div className="w-10 h-10 rounded-xl bg-[var(--surface-primary-subtle)] border border-[var(--border-primary)] flex items-center justify-center text-[var(--text-info)]">
+                          <HardDrive className="w-5 h-5" />
+                        </div>
+                        <h3 className="title-2 text-[var(--text-primary)]">Guaranteed offline queue</h3>
+                        <p className="body-5 text-[var(--text-tertiary)]">
+                          Mutations serialize into a persistent FIFO buffer that survives tab closes and offline network periods.
+                        </p>
                       </div>
-                      <h3 className="title-2 text-[var(--text-primary)]">Guaranteed offline queue</h3>
-                      <p className="body-5 text-[var(--text-tertiary)]">
-                        Mutations serialize into a persistent FIFO buffer that survives tab closes and offline network periods.
-                      </p>
-                    </div>
+                    </ScrollReveal>
 
-                    <div className="rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-3">
-                      <div className="w-10 h-10 rounded-xl bg-[var(--surface-primary-subtle)] border border-[var(--border-primary)] flex items-center justify-center text-[var(--text-success)]">
-                        <GitFork className="w-5 h-5" />
+                    <ScrollReveal delay={0.12} className="h-full">
+                      <div className="h-full rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-3">
+                        <div className="w-10 h-10 rounded-xl bg-[var(--surface-primary-subtle)] border border-[var(--border-primary)] flex items-center justify-center text-[var(--text-success)]">
+                          <GitFork className="w-5 h-5" />
+                        </div>
+                        <h3 className="title-2 text-[var(--text-primary)]">Deterministic conflict resolution</h3>
+                        <p className="body-5 text-[var(--text-tertiary)]">
+                          Monotonic timestamps settle concurrent edits using verified last write wins ordering across all clients.
+                        </p>
                       </div>
-                      <h3 className="title-2 text-[var(--text-primary)]">Deterministic conflict resolution</h3>
-                      <p className="body-5 text-[var(--text-tertiary)]">
-                        Monotonic timestamps settle concurrent edits using verified last write wins ordering across all clients.
-                      </p>
-                    </div>
+                    </ScrollReveal>
 
-                    <div className="rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-3">
-                      <div className="w-10 h-10 rounded-xl bg-[var(--surface-primary-subtle)] border border-[var(--border-primary)] flex items-center justify-center text-[var(--core-primary-350)]">
-                        <Robot className="w-5 h-5" />
+                    <ScrollReveal delay={0.18} className="h-full">
+                      <div className="h-full rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-3">
+                        <div className="w-10 h-10 rounded-xl bg-[var(--surface-primary-subtle)] border border-[var(--border-primary)] flex items-center justify-center text-[var(--text-info)]">
+                          <Robot className="w-5 h-5" />
+                        </div>
+                        <h3 className="title-2 text-[var(--text-primary)]">Local model execution</h3>
+                        <p className="body-5 text-[var(--text-tertiary)]">
+                          Run structured document summarization and task extraction through client orchestrated Gemini inference.
+                        </p>
                       </div>
-                      <h3 className="title-2 text-[var(--text-primary)]">Local model execution</h3>
-                      <p className="body-5 text-[var(--text-tertiary)]">
-                        Run structured document summarization and task extraction through client orchestrated Gemini inference.
-                      </p>
-                    </div>
+                    </ScrollReveal>
                   </div>
                 </section>
 
@@ -525,110 +577,118 @@ export default function App() {
 
                 {/* 4. HOW IT WORKS SECTION */}
                 <section className="max-w-6xl mx-auto px-4 md:px-8 py-16 w-full">
-                  <div className="text-center max-w-[680px] mx-auto mb-12">
+                  <ScrollReveal className="text-center max-w-[680px] mx-auto mb-12">
                     <h2 className="heading-4 md:heading-3 font-semibold text-[var(--text-primary)] [text-wrap:balance] mb-3">
                       How it works
                     </h2>
                     <p className="body-4 text-[var(--text-tertiary)] [text-wrap:pretty]">
                       Three sequential stages from local keystroke to deterministic cloud synchronization.
                     </p>
-                  </div>
+                  </ScrollReveal>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div className="rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-4">
-                      <div className="flex items-center justify-between">
-                        <span className="caption-3 font-mono text-[var(--text-info)]">Step 01</span>
-                        <Database className="w-5 h-5 text-[var(--surface-accent)]" />
+                    <ScrollReveal delay={0} className="h-full">
+                      <div className="h-full rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-4">
+                        <div className="flex items-center justify-between">
+                          <span className="caption-3 font-mono text-[var(--text-info)]">Step 01</span>
+                          <Database className="w-5 h-5 text-[var(--surface-accent)]" />
+                        </div>
+                        <h3 className="title-1 text-[var(--text-primary)]">Local transactional write</h3>
+                        <p className="body-5 text-[var(--text-tertiary)]">
+                          Keystrokes commit atomically to browser IndexedDB with synchronous reactive state updates.
+                        </p>
                       </div>
-                      <h3 className="title-1 text-[var(--text-primary)]">Local transactional write</h3>
-                      <p className="body-5 text-[var(--text-tertiary)]">
-                        Keystrokes commit atomically to browser IndexedDB with synchronous reactive state updates.
-                      </p>
-                    </div>
+                    </ScrollReveal>
 
-                    <div className="rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-4">
-                      <div className="flex items-center justify-between">
-                        <span className="caption-3 font-mono text-[var(--text-info)]">Step 02</span>
-                        <Clock className="w-5 h-5 text-[var(--text-info)]" />
+                    <ScrollReveal delay={0.06} className="h-full">
+                      <div className="h-full rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-4">
+                        <div className="flex items-center justify-between">
+                          <span className="caption-3 font-mono text-[var(--text-info)]">Step 02</span>
+                          <Clock className="w-5 h-5 text-[var(--text-info)]" />
+                        </div>
+                        <h3 className="title-1 text-[var(--text-primary)]">Offline FIFO queue buffering</h3>
+                        <p className="body-5 text-[var(--text-tertiary)]">
+                          Network dropouts redirect mutations into a persistent FIFO IndexedDB queue with deduplicated keys.
+                        </p>
                       </div>
-                      <h3 className="title-1 text-[var(--text-primary)]">Offline FIFO queue buffering</h3>
-                      <p className="body-5 text-[var(--text-tertiary)]">
-                        Network dropouts redirect mutations into a persistent FIFO IndexedDB queue with deduplicated keys.
-                      </p>
-                    </div>
+                    </ScrollReveal>
 
-                    <div className="rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-4">
-                      <div className="flex items-center justify-between">
-                        <span className="caption-3 font-mono text-[var(--text-info)]">Step 03</span>
-                        <ArrowClockwise className="w-5 h-5 text-[var(--text-success)]" />
+                    <ScrollReveal delay={0.12} className="h-full">
+                      <div className="h-full rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-4">
+                        <div className="flex items-center justify-between">
+                          <span className="caption-3 font-mono text-[var(--text-info)]">Step 03</span>
+                          <ArrowClockwise className="w-5 h-5 text-[var(--text-success)]" />
+                        </div>
+                        <h3 className="title-1 text-[var(--text-primary)]">Deterministic sync resolution</h3>
+                        <p className="body-5 text-[var(--text-tertiary)]">
+                          Reconnection triggers asynchronous batch draining with monotonic timestamp settlement and zero remote locks.
+                        </p>
                       </div>
-                      <h3 className="title-1 text-[var(--text-primary)]">Deterministic sync resolution</h3>
-                      <p className="body-5 text-[var(--text-tertiary)]">
-                        Reconnection triggers asynchronous batch draining with monotonic timestamp settlement and zero remote locks.
-                      </p>
-                    </div>
+                    </ScrollReveal>
                   </div>
                 </section>
 
                 {/* 5. CREATOR & ARCHITECTURE PROOF */}
                 <section className="max-w-6xl mx-auto px-4 md:px-8 py-16 w-full">
-                  <div className="rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] p-6 md:p-10 space-y-8">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-[var(--border-primary)]">
-                      <div>
-                        <h2 className="heading-5 md:heading-4 font-semibold text-[var(--text-primary)] [text-wrap:balance] mb-2">
-                          Creator and architecture proof
-                        </h2>
-                        <p className="body-4 text-[var(--text-tertiary)]">
-                          Engineered by Rajdip Ganguli as a solo technical project.
-                        </p>
-                      </div>
-
-                      <a
-                        href="https://github.com/RajdipGanguli"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="py-2 px-3 rounded-xl bg-[var(--surface-primary-subtle)] border border-[var(--border-primary)] text-[var(--text-primary)] button-sm hover:border-[var(--border-action-primary)] hover:text-[var(--text-info)] active:scale-[0.98] transition inline-flex items-center gap-1.5 self-start md:self-auto cursor-pointer"
-                      >
-                        GitHub profile <ArrowUpRight className="w-4 h-4 text-[var(--surface-accent)]" />
-                      </a>
-                    </div>
-
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      <div className="rounded-xl bg-[var(--surface-base)] border border-[var(--border-primary)] p-4 text-center">
-                        <div className="font-mono text-2xl md:text-3xl font-semibold text-[var(--text-success)] mb-1">
-                          {measuredWriteMs !== null ? `${measuredWriteMs.toFixed(1)}ms` : '—'}
+                  <ScrollReveal>
+                    <div className="rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] p-6 md:p-10 space-y-8">
+                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-[var(--border-primary)]">
+                        <div>
+                          <h2 className="heading-5 md:heading-4 font-semibold text-[var(--text-primary)] [text-wrap:balance] mb-2">
+                            Creator and architecture proof
+                          </h2>
+                          <p className="body-4 text-[var(--text-tertiary)]">
+                            Engineered by Rajdip Ganguli as a solo technical project.
+                          </p>
                         </div>
-                        <div className="caption-4 text-[var(--text-tertiary)]">Measured client write latency</div>
+
+                        <a
+                          href="https://github.com/RajdipGanguli"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="py-2 px-3 rounded-xl bg-[var(--surface-primary-subtle)] border border-[var(--border-primary)] text-[var(--text-primary)] button-sm hover:border-[var(--border-action-primary)] hover:text-[var(--text-info)] active:scale-[0.98] transition inline-flex items-center gap-1.5 self-start md:self-auto cursor-pointer"
+                        >
+                          GitHub profile <ArrowUpRight className="w-4 h-4 text-[var(--surface-accent)]" />
+                        </a>
                       </div>
 
-                      <div className="rounded-xl bg-[var(--surface-base)] border border-[var(--border-primary)] p-4 text-center">
-                        <div className="font-mono text-2xl md:text-3xl font-semibold text-[var(--surface-accent)] mb-1">0ms</div>
-                        <div className="caption-4 text-[var(--text-tertiary)]">Interface blocking time</div>
-                      </div>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div className="rounded-xl bg-[var(--surface-base)] border border-[var(--border-primary)] p-4 text-center">
+                          <div className="font-mono text-2xl md:text-3xl font-semibold text-[var(--text-success)] mb-1">
+                            {measuredWriteMs !== null ? `${measuredWriteMs.toFixed(1)}ms` : '—'}
+                          </div>
+                          <div className="caption-4 text-[var(--text-tertiary)]">Measured client write latency</div>
+                        </div>
 
-                      <div className="rounded-xl bg-[var(--surface-base)] border border-[var(--border-primary)] p-4 text-center">
-                        <div className="font-mono text-2xl md:text-3xl font-semibold text-[var(--text-info)] mb-1">100%</div>
-                        <div className="caption-4 text-[var(--text-tertiary)]">Offline storage persistence</div>
-                      </div>
+                        <div className="rounded-xl bg-[var(--surface-base)] border border-[var(--border-primary)] p-4 text-center">
+                          <div className="font-mono text-2xl md:text-3xl font-semibold text-[var(--surface-accent)] mb-1">0ms</div>
+                          <div className="caption-4 text-[var(--text-tertiary)]">Interface blocking time</div>
+                        </div>
 
-                      <div className="rounded-xl bg-[var(--surface-base)] border border-[var(--border-primary)] p-4 text-center">
-                        <div className="font-mono text-2xl md:text-3xl font-semibold text-[var(--text-secondary)] mb-1">0</div>
-                        <div className="caption-4 text-[var(--text-tertiary)]">External telemetry trackers</div>
+                        <div className="rounded-xl bg-[var(--surface-base)] border border-[var(--border-primary)] p-4 text-center">
+                          <div className="font-mono text-2xl md:text-3xl font-semibold text-[var(--text-info)] mb-1">100%</div>
+                          <div className="caption-4 text-[var(--text-tertiary)]">Offline storage persistence</div>
+                        </div>
+
+                        <div className="rounded-xl bg-[var(--surface-base)] border border-[var(--border-primary)] p-4 text-center">
+                          <div className="font-mono text-2xl md:text-3xl font-semibold text-[var(--text-secondary)] mb-1">0</div>
+                          <div className="caption-4 text-[var(--text-tertiary)]">External telemetry trackers</div>
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  </ScrollReveal>
                 </section>
 
                 {/* 6. FAQ SECTION */}
                 <section className="max-w-4xl mx-auto px-4 md:px-8 py-16 w-full">
-                  <div className="text-center max-w-[680px] mx-auto mb-12">
+                  <ScrollReveal className="text-center max-w-[680px] mx-auto mb-12">
                     <h2 className="heading-4 md:heading-3 font-semibold text-[var(--text-primary)] [text-wrap:balance] mb-3">
                       Frequently asked questions
                     </h2>
                     <p className="body-4 text-[var(--text-tertiary)] [text-wrap:pretty]">
                       Technical details on data persistence, conflict handling, and offline behavior.
                     </p>
-                  </div>
+                  </ScrollReveal>
 
                   <div className="space-y-3">
                     {[
@@ -659,28 +719,29 @@ export default function App() {
                     ].map((item, idx) => {
                       const isOpen = openFaqIndex === idx;
                       return (
-                        <div
-                          key={idx}
-                          onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
-                          className="rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-5 cursor-pointer"
-                        >
-                          <div className="flex items-center justify-between gap-4">
-                            <h3 className="title-2 text-[var(--text-primary)]">{item.q}</h3>
-                            <div
-                              style={{
-                                transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-                                transition: 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)'
-                              }}
-                            >
-                              <CaretDown className="w-4 h-4 text-[var(--text-info)] shrink-0" />
+                        <ScrollReveal key={idx} delay={idx * 0.04}>
+                          <div
+                            onClick={() => setOpenFaqIndex(isOpen ? null : idx)}
+                            className="rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-5 cursor-pointer"
+                          >
+                            <div className="flex items-center justify-between gap-4">
+                              <h3 className="title-2 text-[var(--text-primary)]">{item.q}</h3>
+                              <div
+                                style={{
+                                  transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                                  transition: 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)'
+                                }}
+                              >
+                                <CaretDown className="w-4 h-4 text-[var(--text-info)] shrink-0" />
+                              </div>
                             </div>
+                            {isOpen && (
+                              <p className="body-4 text-[var(--text-secondary)] mt-3 pt-3 border-t border-[var(--border-primary)]">
+                                {item.a}
+                              </p>
+                            )}
                           </div>
-                          {isOpen && (
-                            <p className="body-4 text-[var(--text-secondary)] mt-3 pt-3 border-t border-[var(--border-primary)]">
-                              {item.a}
-                            </p>
-                          )}
-                        </div>
+                        </ScrollReveal>
                       );
                     })}
                   </div>
@@ -688,25 +749,27 @@ export default function App() {
 
                 {/* 7. RISK REVERSAL & FINAL CTA */}
                 <section className="max-w-4xl mx-auto px-4 md:px-8 py-20 text-center w-full">
-                  <div className="rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-8 md:p-12 space-y-6">
-                    <h2 className="heading-3 md:heading-2 font-semibold text-[var(--text-primary)] [text-wrap:balance]">
-                      Start writing with zero cloud lock in
-                    </h2>
-                    <p className="body-3 text-[var(--text-tertiary)] max-w-xl mx-auto [text-wrap:pretty]">
-                      Free local execution with complete data sovereignty. No accounts required, no tracking scripts, and no credit card gates.
-                    </p>
-                    <div className="pt-2">
-                      <button
-                        onClick={() => {
-                          setMainMode('app');
-                          setStudioTab('editor');
-                        }}
-                        className="py-2 px-3 rounded-xl bg-[var(--action-primary)] text-[var(--core-gray-00)] button-md font-semibold hover:bg-[var(--action-primary-hover)] active:bg-[var(--action-primary-click)] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[var(--border-action-primary)] transition inline-flex items-center gap-2 whitespace-nowrap cursor-pointer shadow-xl shadow-[var(--core-primary-500)]/25"
-                      >
-                        Open studio app <ArrowUpRight className="w-4 h-4 text-[var(--core-accent-200)]" />
-                      </button>
+                  <ScrollReveal>
+                    <div className="rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-8 md:p-12 space-y-6">
+                      <h2 className="heading-3 md:heading-2 font-semibold text-[var(--text-primary)] [text-wrap:balance]">
+                        Start writing with zero cloud lock in
+                      </h2>
+                      <p className="body-3 text-[var(--text-tertiary)] max-w-xl mx-auto [text-wrap:pretty]">
+                        Free local execution with complete data sovereignty. No accounts required, no tracking scripts, and no credit card gates.
+                      </p>
+                      <div className="pt-2">
+                        <button
+                          onClick={() => {
+                            setMainMode('app');
+                            setStudioTab('editor');
+                          }}
+                          className="py-2 px-3 rounded-xl bg-[var(--action-primary)] text-[var(--action-primary-text)] button-md font-semibold hover:bg-[var(--action-primary-hover)] active:bg-[var(--action-primary-click)] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[var(--border-action-primary)] transition inline-flex items-center gap-2 whitespace-nowrap cursor-pointer shadow-xl shadow-[var(--action-primary)]/25"
+                        >
+                          Open studio app <ArrowUpRight className="w-4 h-4 text-[var(--action-primary-text)]" />
+                        </button>
+                      </div>
                     </div>
-                  </div>
+                  </ScrollReveal>
                 </section>
               </motion.div>
             )}
@@ -729,46 +792,55 @@ export default function App() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-3">
-                    <h2 className="title-1 text-[var(--text-primary)] flex items-center gap-2">
-                      <Database className="w-4 h-4 text-[var(--surface-accent)]" /> Client authority model
-                    </h2>
-                    <p className="body-5 text-[var(--text-tertiary)]">
-                      SyncMark treats the browser as the primary source of truth. Every document edit produces a transactional record in IndexedDB before evaluating network connectivity.
-                    </p>
-                  </div>
+                  <ScrollReveal delay={0} className="h-full">
+                    <div className="h-full rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-3">
+                      <h2 className="title-1 text-[var(--text-primary)] flex items-center gap-2">
+                        <Database className="w-4 h-4 text-[var(--surface-accent)]" /> Client authority model
+                      </h2>
+                      <p className="body-5 text-[var(--text-tertiary)]">
+                        SyncMark treats the browser as the primary source of truth. Every document edit produces a transactional record in IndexedDB before evaluating network connectivity.
+                      </p>
+                    </div>
+                  </ScrollReveal>
 
-                  <div className="rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-3">
-                    <h2 className="title-1 text-[var(--text-primary)] flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-[var(--text-info)]" /> Monotonic logical timestamps
-                    </h2>
-                    <p className="body-5 text-[var(--text-tertiary)]">
-                      Edits increment local logical counters to avoid clock skew vulnerabilities between separate hardware devices during distributed reconciliation.
-                    </p>
-                  </div>
+                  <ScrollReveal delay={0.06} className="h-full">
+                    <div className="h-full rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-3">
+                      <h2 className="title-1 text-[var(--text-primary)] flex items-center gap-2">
+                        <Clock className="w-4 h-4 text-[var(--text-info)]" /> Monotonic logical timestamps
+                      </h2>
+                      <p className="body-5 text-[var(--text-tertiary)]">
+                        Edits increment local logical counters to avoid clock skew vulnerabilities between separate hardware devices during distributed reconciliation.
+                      </p>
+                    </div>
+                  </ScrollReveal>
 
-                  <div className="rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-3">
-                    <h2 className="title-1 text-[var(--text-primary)] flex items-center gap-2">
-                      <HardDrive className="w-4 h-4 text-[var(--core-primary-350)]" /> Persistent FIFO buffer
-                    </h2>
-                    <p className="body-5 text-[var(--text-tertiary)]">
-                      Offline operations serialize into a dedicated queue table in IndexedDB, preventing data loss even when tabs or browser sessions terminate abruptly.
-                    </p>
-                  </div>
+                  <ScrollReveal delay={0.12} className="h-full">
+                    <div className="h-full rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-3">
+                      <h2 className="title-1 text-[var(--text-primary)] flex items-center gap-2">
+                        <HardDrive className="w-4 h-4 text-[var(--text-info)]" /> Persistent FIFO buffer
+                      </h2>
+                      <p className="body-5 text-[var(--text-tertiary)]">
+                        Offline operations serialize into a dedicated queue table in IndexedDB, preventing data loss even when tabs or browser sessions terminate abruptly.
+                      </p>
+                    </div>
+                  </ScrollReveal>
 
-                  <div className="rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-3">
-                    <h2 className="title-1 text-[var(--text-primary)] flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-[var(--text-success)]" /> Privacy and telemetry boundaries
-                    </h2>
-                    <p className="body-5 text-[var(--text-tertiary)]">
-                      Zero analytical third party SDKs or remote keystroke listeners. Client code runs sandboxed inside the browser application shell.
-                    </p>
-                  </div>
+                  <ScrollReveal delay={0.18} className="h-full">
+                    <div className="h-full rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-6 space-y-3">
+                      <h2 className="title-1 text-[var(--text-primary)] flex items-center gap-2">
+                        <ShieldCheck className="w-4 h-4 text-[var(--text-success)]" /> Privacy and telemetry boundaries
+                      </h2>
+                      <p className="body-5 text-[var(--text-tertiary)]">
+                        Zero analytical third party SDKs or remote keystroke listeners. Client code runs sandboxed inside the browser application shell.
+                      </p>
+                    </div>
+                  </ScrollReveal>
                 </div>
 
-                <div className="p-6 rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] space-y-3">
-                  <h3 className="title-2 text-[var(--text-primary)]">Consensus algorithm pseudocode</h3>
-                  <pre className="bg-[var(--surface-base)] p-4 rounded-xl border border-[var(--border-primary)] font-mono text-xs text-[var(--text-info)] overflow-x-auto leading-relaxed">
+                <ScrollReveal delay={0.12}>
+                  <div className="p-6 rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] space-y-3">
+                    <h3 className="title-2 text-[var(--text-primary)]">Consensus algorithm pseudocode</h3>
+                    <pre className="bg-[var(--surface-base)] p-4 rounded-xl border border-[var(--border-primary)] font-mono text-xs text-[var(--text-info)] overflow-x-auto leading-relaxed">
 {`// Client-authoritative reconciliation pipeline
 function reconcileRecord(localRecord, remoteRecord) {
   if (!remoteRecord) return localRecord;
@@ -777,8 +849,9 @@ function reconcileRecord(localRecord, remoteRecord) {
   }
   return settleState(LOCAL = remoteRecord.payload);
 }`}
-                  </pre>
-                </div>
+                    </pre>
+                  </div>
+                </ScrollReveal>
               </motion.div>
             )}
 
@@ -816,7 +889,7 @@ function reconcileRecord(localRecord, remoteRecord) {
 
                   <div className="rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] p-6 space-y-2">
                     <div className="caption-4 text-[var(--text-tertiary)]">Cloud GraphQL Endpoint</div>
-                    <div className="font-mono text-3xl font-semibold text-[var(--core-red-400)]">~150–300ms+</div>
+                    <div className="font-mono text-3xl font-semibold text-[var(--text-danger)]">~150–300ms+</div>
                     <div className="caption-5 text-[var(--text-subtle)]">Server processing latency (typical)</div>
                   </div>
                 </div>
@@ -833,7 +906,7 @@ function reconcileRecord(localRecord, remoteRecord) {
                     <button
                       onClick={runStressTest}
                       disabled={benchRunning}
-                      className="py-2 px-3 rounded-xl bg-[var(--action-primary)] text-[var(--core-gray-00)] button-sm font-semibold hover:bg-[var(--action-primary-hover)] active:scale-[0.98] disabled:opacity-40 transition cursor-pointer"
+                      className="py-2 px-3 rounded-xl bg-[var(--action-primary)] text-[var(--action-primary-text)] button-sm font-semibold hover:bg-[var(--action-primary-hover)] active:bg-[var(--action-primary-click)] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[var(--border-action-primary)] disabled:opacity-40 transition cursor-pointer"
                     >
                       {benchRunning ? 'Running stress test...' : 'Run benchmark'}
                     </button>
@@ -847,7 +920,7 @@ function reconcileRecord(localRecord, remoteRecord) {
                       </div>
                       <div className="w-full h-2 rounded-full bg-[var(--surface-base)] border border-[var(--border-primary)] overflow-hidden">
                         <div
-                          className="h-full bg-[var(--core-primary-500)] transition-all duration-200"
+                          className="h-full bg-[var(--action-primary)] transition-all duration-200"
                           style={{ width: `${benchProgress}%` }}
                         />
                       </div>
@@ -973,7 +1046,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
                 </p>
                 <button
                   onClick={() => setViewRoute('home')}
-                  className="py-2 px-3 rounded-xl bg-[var(--action-primary)] text-[var(--core-gray-00)] button-sm font-semibold hover:bg-[var(--action-primary-hover)] active:scale-[0.98] transition cursor-pointer"
+                  className="py-2 px-3 rounded-xl bg-[var(--action-primary)] text-[var(--action-primary-text)] button-sm font-semibold hover:bg-[var(--action-primary-hover)] active:bg-[var(--action-primary-click)] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[var(--border-action-primary)] transition cursor-pointer"
                 >
                   Return to overview
                 </button>
@@ -985,73 +1058,76 @@ GEMINI_API_KEY=your_gemini_api_key_here
 
         {/* Footer Pinned Cleanly to Bottom (Eliminating Bottom Dead Space) */}
         <footer className="mt-auto w-full bg-[var(--surface-primary)] border-t border-[var(--border-primary)] py-8 px-4 md:px-8">
-          <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="flex items-center gap-3">
-              <SyncMarkLogo size={24} />
-              <div>
-                <div className="title-3 text-[var(--text-primary)]">SyncMark</div>
-                <div className="caption-5 text-[var(--text-subtle)]">
-                  Engineered by Rajdip Ganguli.
+          <ScrollReveal>
+            <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+              <div className="flex items-center gap-3">
+                <SyncMarkLogo size={24} />
+                <div>
+                  <div className="title-3 text-[var(--text-primary)]">SyncMark</div>
+                  <div className="caption-5 text-[var(--text-subtle)]">
+                    Engineered by Rajdip Ganguli.
+                  </div>
                 </div>
+              </div>
+
+              <div className="flex items-center flex-wrap justify-center gap-4 text-xs text-[var(--text-tertiary)]">
+                <button
+                  onClick={() => {
+                    setViewRoute('home');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="hover:text-[var(--text-primary)] transition cursor-pointer"
+                >
+                  Overview
+                </button>
+                <button
+                  onClick={() => setViewRoute('features')}
+                  className="hover:text-[var(--text-primary)] transition cursor-pointer"
+                >
+                  Architecture
+                </button>
+                <button
+                  onClick={() => setViewRoute('benchmarks')}
+                  className="hover:text-[var(--text-primary)] transition cursor-pointer"
+                >
+                  Stress lab
+                </button>
+                <button
+                  onClick={() => setViewRoute('docs')}
+                  className="hover:text-[var(--text-primary)] transition cursor-pointer"
+                >
+                  Docs
+                </button>
+                <button
+                  onClick={() => setViewRoute('privacy')}
+                  className="hover:text-[var(--text-primary)] transition cursor-pointer"
+                >
+                  Privacy
+                </button>
+                <button
+                  onClick={() => setViewRoute('terms')}
+                  className="hover:text-[var(--text-primary)] transition cursor-pointer"
+                >
+                  Terms
+                </button>
+                <a
+                  href="https://github.com/RajdipGanguli"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-[var(--text-primary)] transition flex items-center gap-1 cursor-pointer"
+                >
+                  GitHub <ArrowUpRight className="w-3.5 h-3.5 text-[var(--surface-accent)]" />
+                </a>
               </div>
             </div>
 
-            <div className="flex items-center flex-wrap justify-center gap-4 text-xs text-[var(--text-tertiary)]">
-              <button
-                onClick={() => {
-                  setViewRoute('home');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="hover:text-[var(--text-primary)] transition cursor-pointer"
-              >
-                Overview
-              </button>
-              <button
-                onClick={() => setViewRoute('features')}
-                className="hover:text-[var(--text-primary)] transition cursor-pointer"
-              >
-                Architecture
-              </button>
-              <button
-                onClick={() => setViewRoute('benchmarks')}
-                className="hover:text-[var(--text-primary)] transition cursor-pointer"
-              >
-                Stress lab
-              </button>
-              <button
-                onClick={() => setViewRoute('docs')}
-                className="hover:text-[var(--text-primary)] transition cursor-pointer"
-              >
-                Docs
-              </button>
-              <button
-                onClick={() => setViewRoute('privacy')}
-                className="hover:text-[var(--text-primary)] transition cursor-pointer"
-              >
-                Privacy
-              </button>
-              <button
-                onClick={() => setViewRoute('terms')}
-                className="hover:text-[var(--text-primary)] transition cursor-pointer"
-              >
-                Terms
-              </button>
-              <a
-                href="https://github.com/RajdipGanguli"
-                target="_blank"
-                rel="noreferrer"
-                className="hover:text-[var(--text-primary)] transition flex items-center gap-1 cursor-pointer"
-              >
-                GitHub <ArrowUpRight className="w-3.5 h-3.5 text-[var(--surface-accent)]" />
-              </a>
+            <div className="max-w-6xl mx-auto mt-6 pt-4 border-t border-[var(--border-primary)] text-center caption-5 text-[var(--text-subtle)]">
+              © 2026 SyncMark. Local first reactive core. Zero cloud runtime dependencies.
             </div>
-          </div>
-
-          <div className="max-w-6xl mx-auto mt-6 pt-4 border-t border-[var(--border-primary)] text-center caption-5 text-[var(--text-subtle)]">
-            © 2026 SyncMark. Local first reactive core. Zero cloud runtime dependencies.
-          </div>
+          </ScrollReveal>
         </footer>
-      </div>
+        </div>
+      </MotionConfig>
     );
   }
 
@@ -1059,7 +1135,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
   // VIEW 2: FULL INTERACTIVE STUDIO APP
   // ==========================================
   return (
-    <div className="flex h-screen w-screen bg-[var(--surface-base)] text-[var(--text-primary)] font-sans antialiased overflow-hidden selection:bg-[var(--surface-secondary-subtle)] selection:text-[var(--core-primary-350)]">
+    <div className="flex h-screen w-screen bg-[var(--surface-base)] text-[var(--text-primary)] font-sans antialiased overflow-hidden selection:bg-[var(--selection-bg)] selection:text-[var(--selection-text)]">
       {/* Activity Navigation Sidebar */}
       <nav className="w-14 h-full bg-[var(--surface-base)] border-r border-[var(--border-primary)] flex flex-col items-center justify-between py-4 z-20 shrink-0">
         <div className="flex flex-col items-center gap-4">
@@ -1077,7 +1153,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
             onClick={() => setStudioTab('editor')}
             className={`p-2 rounded-xl transition cursor-pointer ${
               studioTab === 'editor'
-                ? 'bg-[var(--action-primary)] text-[var(--core-gray-00)] shadow-md'
+                ? 'bg-[var(--action-primary)] text-[var(--action-primary-text)] shadow-md'
                 : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-primary)]'
             }`}
             title="Notes and documents"
@@ -1089,7 +1165,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
             onClick={() => setStudioTab('telemetry')}
             className={`p-2 rounded-xl transition cursor-pointer ${
               studioTab === 'telemetry'
-                ? 'bg-[var(--action-primary)] text-[var(--core-gray-00)] shadow-md'
+                ? 'bg-[var(--action-primary)] text-[var(--action-primary-text)] shadow-md'
                 : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-primary)]'
             }`}
             title="Architecture and sync telemetry"
@@ -1101,7 +1177,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
             onClick={() => setStudioTab('playground')}
             className={`p-2 rounded-xl transition cursor-pointer ${
               studioTab === 'playground'
-                ? 'bg-[var(--action-primary)] text-[var(--core-gray-00)] shadow-md'
+                ? 'bg-[var(--action-primary)] text-[var(--action-primary-text)] shadow-md'
                 : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-primary)]'
             }`}
             title="Gemini AI playground"
@@ -1110,17 +1186,29 @@ GEMINI_API_KEY=your_gemini_api_key_here
           </button>
         </div>
 
-        <button
-          onClick={() => setStudioTab('settings')}
-          className={`p-2 rounded-xl transition cursor-pointer ${
-            studioTab === 'settings'
-              ? 'bg-[var(--action-primary)] text-[var(--core-gray-00)] shadow-md'
-              : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-primary)]'
-          }`}
-          title="Diagnostics and settings"
-        >
-          <Gear className="w-4 h-4" />
-        </button>
+        <div className="flex flex-col items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle color theme"
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="p-2 rounded-xl text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-primary)] focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] transition cursor-pointer"
+          >
+            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+
+          <button
+            onClick={() => setStudioTab('settings')}
+            className={`p-2 rounded-xl transition cursor-pointer ${
+              studioTab === 'settings'
+                ? 'bg-[var(--action-primary)] text-[var(--action-primary-text)] shadow-md'
+                : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-primary)]'
+            }`}
+            title="Diagnostics and settings"
+          >
+            <Gear className="w-4 h-4" />
+          </button>
+        </div>
       </nav>
 
       {/* Document Sidebar */}
@@ -1135,7 +1223,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
 
               <button
                 onClick={handleCreateNew}
-                className="py-1.5 px-3 rounded-lg bg-[var(--action-primary)] text-[var(--core-gray-00)] button-sm font-semibold hover:bg-[var(--action-primary-hover)] active:scale-[0.98] transition flex items-center gap-1 cursor-pointer"
+                className="py-1.5 px-3 rounded-lg bg-[var(--action-primary)] text-[var(--action-primary-text)] button-sm font-semibold hover:bg-[var(--action-primary-hover)] active:bg-[var(--action-primary-click)] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[var(--border-action-primary)] transition flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" /> New doc
               </button>
@@ -1148,7 +1236,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
                 placeholder="Search local documents..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-[var(--surface-base)] border border-[var(--border-primary)] rounded-lg pl-8 pr-3 py-1.5 text-xs text-[var(--text-primary)] placeholder-[var(--text-subtle)] focus:outline-none focus:border-[var(--border-action-primary)] transition"
+                className="w-full bg-[var(--surface-base)] border border-[var(--border-primary)] rounded-lg pl-8 pr-3 py-1.5 text-xs text-[var(--text-primary)] placeholder-[var(--text-subtle)] focus:outline-none focus:border-[var(--border-action-primary)] focus:ring-2 focus:ring-[var(--border-action-primary)]/40 transition"
               />
             </div>
 
@@ -1159,7 +1247,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
                   onClick={() => setSelectedTag(tag)}
                   className={`px-2 py-0.5 rounded text-xs font-mono transition cursor-pointer whitespace-nowrap ${
                     selectedTag === tag
-                      ? 'bg-[var(--action-primary)] text-[var(--core-gray-00)] font-semibold'
+                      ? 'bg-[var(--action-primary)] text-[var(--action-primary-text)] font-semibold'
                       : 'bg-[var(--surface-primary-subtle)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -1208,7 +1296,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
                             e.stopPropagation();
                             handleDeleteNote(note.id);
                           }}
-                          className="opacity-0 group-hover:opacity-100 hover:text-[var(--core-red-400)] text-[var(--text-subtle)] p-0.5 rounded transition cursor-pointer"
+                          className="opacity-0 group-hover:opacity-100 hover:text-[var(--text-danger)] text-[var(--text-subtle)] p-0.5 rounded transition cursor-pointer"
                           title="Delete document"
                         >
                           <Trash className="w-3.5 h-3.5" />
@@ -1245,7 +1333,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
                 <WifiHigh className="w-3.5 h-3.5" /> Online
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 text-[var(--core-red-400)] caption-2 font-medium">
+              <span className="inline-flex items-center gap-1.5 text-[var(--text-danger)] caption-2 font-medium">
                 <WifiSlash className="w-3.5 h-3.5" /> Offline mode
               </span>
             )}
@@ -1297,7 +1385,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
                   <button
                     onClick={() => setViewMode('edit')}
                     className={`px-2.5 py-1 rounded text-xs transition cursor-pointer ${
-                      viewMode === 'edit' ? 'bg-[var(--action-primary)] text-[var(--core-gray-00)] font-semibold' : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
+                      viewMode === 'edit' ? 'bg-[var(--action-primary)] text-[var(--action-primary-text)] font-semibold' : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     Edit
@@ -1305,7 +1393,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
                   <button
                     onClick={() => setViewMode('split')}
                     className={`px-2.5 py-1 rounded text-xs transition cursor-pointer ${
-                      viewMode === 'split' ? 'bg-[var(--action-primary)] text-[var(--core-gray-00)] font-semibold' : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
+                      viewMode === 'split' ? 'bg-[var(--action-primary)] text-[var(--action-primary-text)] font-semibold' : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     Split
@@ -1313,7 +1401,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
                   <button
                     onClick={() => setViewMode('preview')}
                     className={`px-2.5 py-1 rounded text-xs transition cursor-pointer ${
-                      viewMode === 'preview' ? 'bg-[var(--action-primary)] text-[var(--core-gray-00)] font-semibold' : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
+                      viewMode === 'preview' ? 'bg-[var(--action-primary)] text-[var(--action-primary-text)] font-semibold' : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     Preview
@@ -1349,7 +1437,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
                   <button
                     onClick={() => triggerAI('summarize')}
                     disabled={isAiProcessing}
-                    className="py-1 px-2.5 rounded-lg border border-[var(--border-action-primary)] bg-[var(--surface-primary-subtle)] hover:bg-[var(--action-primary)] text-[var(--text-info)] hover:text-[var(--core-gray-00)] button-sm transition active:scale-[0.98] disabled:opacity-40 cursor-pointer flex items-center gap-1"
+                    className="py-1 px-2.5 rounded-lg border border-[var(--border-action-primary)] bg-[var(--surface-primary-subtle)] hover:bg-[var(--action-primary)] text-[var(--text-info)] hover:text-[var(--action-primary-text)] focus-visible:ring-2 focus-visible:ring-[var(--border-action-primary)] button-sm transition active:scale-[0.98] disabled:opacity-40 cursor-pointer flex items-center gap-1"
                   >
                     <Sparkle className="w-3.5 h-3.5" /> Summarize
                   </button>
@@ -1357,7 +1445,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
                   <button
                     onClick={() => triggerAI('actionItems')}
                     disabled={isAiProcessing}
-                    className="py-1 px-2.5 rounded-lg border border-[var(--border-action-primary)] bg-[var(--surface-primary-subtle)] hover:bg-[var(--action-primary)] text-[var(--text-info)] hover:text-[var(--core-gray-00)] button-sm transition active:scale-[0.98] disabled:opacity-40 cursor-pointer flex items-center gap-1"
+                    className="py-1 px-2.5 rounded-lg border border-[var(--border-action-primary)] bg-[var(--surface-primary-subtle)] hover:bg-[var(--action-primary)] text-[var(--text-info)] hover:text-[var(--action-primary-text)] focus-visible:ring-2 focus-visible:ring-[var(--border-action-primary)] button-sm transition active:scale-[0.98] disabled:opacity-40 cursor-pointer flex items-center gap-1"
                   >
                     <ListChecks className="w-3.5 h-3.5" /> Tasks
                   </button>
@@ -1385,7 +1473,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
                         value={content}
                         onChange={(e) => handleAutoSave(title, e.target.value)}
                         placeholder="Write markdown here... Writes persist directly to reactive IndexedDB storage."
-                        className="flex-1 w-full bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-xl p-4 resize-none outline-none leading-relaxed text-[var(--text-primary)] placeholder-[var(--text-subtle)] font-mono text-xs custom-scroll focus:border-[var(--border-action-primary)] transition"
+                        className="flex-1 w-full bg-[var(--surface-primary)] border border-[var(--border-primary)] rounded-xl p-4 resize-none outline-none leading-relaxed text-[var(--text-primary)] placeholder-[var(--text-subtle)] font-mono text-xs custom-scroll focus:border-[var(--border-action-primary)] focus:ring-2 focus:ring-[var(--border-action-primary)]/40 transition"
                       />
                     </div>
                   )}
@@ -1447,7 +1535,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
                   <span>Network status</span>
                   <WifiHigh className="w-4 h-4 text-[var(--text-success)]" />
                 </div>
-                <div className={`font-mono text-3xl font-semibold ${isOnline ? 'text-[var(--text-success)]' : 'text-[var(--core-red-400)]'}`}>
+                <div className={`font-mono text-3xl font-semibold ${isOnline ? 'text-[var(--text-success)]' : 'text-[var(--text-danger)]'}`}>
                   {isOnline ? 'ONLINE' : 'OFFLINE'}
                 </div>
                 <div className="caption-5 text-[var(--text-subtle)]">Last write wins active</div>
@@ -1475,7 +1563,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
           <div className="flex-1 overflow-y-auto p-6 md:p-12 max-w-4xl mx-auto w-full custom-scroll space-y-6">
             <div>
               <h2 className="heading-5 font-semibold text-[var(--text-primary)] mb-2 flex items-center gap-2.5">
-                <Sparkle className="w-5 h-5 text-[var(--core-accent-500)]" /> Gemini prompt lab
+                <Sparkle className="w-5 h-5 text-[var(--surface-accent)]" /> Gemini prompt lab
               </h2>
               <p className="body-4 text-[var(--text-tertiary)]">
                 Execute cognitive transformations directly on your active document using Gemini flash models.
@@ -1510,7 +1598,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
                 className="p-5 rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 cursor-pointer group"
               >
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className="title-2 text-[var(--core-primary-350)] font-semibold">Tone polish and clarity</h3>
+                  <h3 className="title-2 text-[var(--text-info)] font-semibold">Tone polish and clarity</h3>
                   <ArrowUpRight className="w-4 h-4 text-[var(--surface-accent)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition" />
                 </div>
                 <p className="body-5 text-[var(--text-tertiary)]">Upgrades phrasing, removes redundancy, and polishes engineering terminology.</p>
@@ -1521,7 +1609,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
                 className="p-5 rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 cursor-pointer group"
               >
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className="title-2 text-[var(--core-accent-200)] font-semibold">Technical expansion</h3>
+                  <h3 className="title-2 text-[var(--text-primary)] font-semibold">Technical expansion</h3>
                   <ArrowUpRight className="w-4 h-4 text-[var(--surface-accent)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition" />
                 </div>
                 <p className="body-5 text-[var(--text-tertiary)]">Adds edge cases, architectural patterns, and implementation checklists.</p>
@@ -1558,7 +1646,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
                     setContent(SHOWCASE_SEEDS[0].content);
                     alert('Showcase documents seeded successfully!');
                   }}
-                  className="py-2 px-3 bg-[var(--action-primary)] text-[var(--core-gray-00)] button-sm font-semibold rounded-lg hover:bg-[var(--action-primary-hover)] active:scale-[0.98] transition cursor-pointer"
+                  className="py-2 px-3 bg-[var(--action-primary)] text-[var(--action-primary-text)] button-sm font-semibold rounded-lg hover:bg-[var(--action-primary-hover)] active:bg-[var(--action-primary-click)] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[var(--border-action-primary)] transition cursor-pointer"
                 >
                   Reload showcase docs
                 </button>
@@ -1572,7 +1660,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
                     setTitle('');
                     setContent('');
                   }}
-                  className="py-2 px-3 bg-[var(--surface-primary-subtle)] border border-[var(--border-primary)] text-[var(--core-red-400)] button-sm font-medium rounded-lg hover:border-[var(--core-red-400)] active:scale-[0.98] transition cursor-pointer"
+                  className="py-2 px-3 bg-[var(--surface-primary-subtle)] border border-[var(--border-primary)] text-[var(--text-danger)] button-sm font-medium rounded-lg hover:border-[var(--border-danger)] active:scale-[0.98] transition cursor-pointer"
                 >
                   Purge local database
                 </button>
@@ -1621,7 +1709,7 @@ GEMINI_API_KEY=your_gemini_api_key_here
                     handleAutoSave(title, `${content}\n\n## ${aiResultModal.title}\n${aiResultModal.body}`);
                     setAiResultModal(null);
                   }}
-                  className="py-1.5 px-3 bg-[var(--action-primary)] text-[var(--core-gray-00)] button-sm font-semibold rounded-lg hover:bg-[var(--action-primary-hover)] active:scale-[0.98] transition cursor-pointer"
+                  className="py-1.5 px-3 bg-[var(--action-primary)] text-[var(--action-primary-text)] button-sm font-semibold rounded-lg hover:bg-[var(--action-primary-hover)] active:bg-[var(--action-primary-click)] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-[var(--border-action-primary)] transition cursor-pointer"
                 >
                   Append to document
                 </button>

@@ -12,8 +12,8 @@ export default defineConfig({
         name: 'SyncMark Workspace',
         short_name: 'SyncMark',
         description: 'Local first markdown workspace with IndexedDB storage, asynchronous FIFO queueing, and client orchestrated Gemini tools',
-        theme_color: '#000000',
-        background_color: '#000000',
+        theme_color: '#0F1B3D',
+        background_color: '#0F1B3D',
         display: 'standalone',
         orientation: 'portrait',
         icons: [

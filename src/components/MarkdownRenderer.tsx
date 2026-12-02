@@ -42,7 +42,7 @@ export function MarkdownRenderer({ content }: { content: string }) {
                     </>
                   ) : (
                     <>
-                      <div className="w-3.5 h-3.5 rounded border border-[var(--border-primary)] shrink-0 bg-[var(--surface-primary-subtle)]" />
+                      <div className="w-3.5 h-3.5 rounded border border-[var(--border-primary-light)] shrink-0 bg-[var(--surface-base)]" />
                       <span className="text-[var(--text-primary)]">{children}</span>
                     </>
                   )}
@@ -66,7 +66,7 @@ export function MarkdownRenderer({ content }: { content: string }) {
               );
             }
             return (
-              <div className="bg-[var(--surface-primary-subtle)] p-2.5 rounded-lg text-xs font-mono text-[var(--text-info)] border border-[var(--border-primary)] overflow-x-auto my-2">
+              <div className="bg-[var(--surface-base)] p-2.5 rounded-lg text-xs font-mono text-[var(--text-info)] border border-[var(--border-primary)] overflow-x-auto my-2">
                 <code>{children}</code>
               </div>
             );
@@ -90,7 +90,7 @@ export function MarkdownRenderer({ content }: { content: string }) {
             </td>
           ),
           a: ({ href, children }) => (
-            <a href={href} target="_blank" rel="noreferrer" className="text-[var(--text-info)] underline hover:text-[var(--core-primary-350)]">
+            <a href={href} target="_blank" rel="noreferrer" className="text-[var(--text-info)] underline hover:text-[var(--action-primary)]">
               {children}
             </a>
           ),

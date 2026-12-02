@@ -18,9 +18,9 @@ export function InteractiveHeroPreview({
       <div className="rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] transition-colors duration-300 p-4 md:p-6 shadow-2xl">
         <div className="flex items-center justify-between pb-4 mb-4 border-b border-[var(--border-primary)]">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[var(--border-primary)]" />
-            <span className="w-2.5 h-2.5 rounded-full bg-[var(--border-primary)]" />
-            <span className="w-2.5 h-2.5 rounded-full bg-[var(--border-primary)]" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[var(--action-primary)]" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[var(--border-primary-light)]" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[var(--border-primary-light)]" />
             <span className="caption-3 font-mono ml-2 text-[var(--text-tertiary)]">interactive workspace preview</span>
           </div>
           <div className="flex items-center gap-2">
@@ -29,7 +29,7 @@ export function InteractiveHeroPreview({
             </span>
             <button
               onClick={onLaunchApp}
-              className="caption-1 py-1 px-2.5 rounded-lg bg-[var(--surface-primary-subtle)] text-[var(--text-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] hover:text-[var(--text-info)] active:scale-[0.98] transition-colors flex items-center gap-1 cursor-pointer"
+              className="caption-1 py-1 px-2.5 rounded-lg bg-[var(--surface-primary-subtle)] text-[var(--text-primary)] border border-[var(--border-primary)] hover:border-[var(--border-action-primary)] hover:text-[var(--text-info)] focus-visible:ring-2 focus-visible:ring-[var(--border-action-primary)] active:scale-[0.98] transition-colors flex items-center gap-1 cursor-pointer"
             >
               Expand to studio <ArrowUpRight className="w-3.5 h-3.5 text-[var(--surface-accent)]" />
             </button>
@@ -42,7 +42,7 @@ export function InteractiveHeroPreview({
             <textarea
               value={demoText}
               onChange={(e) => setDemoText(e.target.value)}
-              className="w-full h-44 md:h-52 bg-[var(--surface-base)] border border-[var(--border-primary)] rounded-lg p-3 text-xs font-mono text-[var(--text-primary)] leading-relaxed resize-none focus:outline-none focus:border-[var(--border-action-primary)] custom-scroll"
+              className="w-full h-44 md:h-52 bg-[var(--surface-base)] border border-[var(--border-primary)] rounded-lg p-3 text-xs font-mono text-[var(--text-primary)] placeholder-[var(--text-subtle)] leading-relaxed resize-none focus:outline-none focus:border-[var(--border-action-primary)] focus:ring-2 focus:ring-[var(--border-action-primary)]/40 custom-scroll"
               placeholder="Type markdown here..."
             />
           </div>
